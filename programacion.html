@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programación didáctica · Física y Química 4.º ESO</title>
+<style>
+:root {
+  --bg: #f6f7fb; --surface: #ffffff; --surface-2: #eef1f8; --text: #1b2333; --muted: #5a6478;
+  --border: #d5dae6; --accent: #1f5fbf; --accent-text: #ffffff; --hl: #fff4d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #12161f; --surface: #1b2130; --surface-2: #242b3d; --text: #e7ebf3; --muted: #a3acc0;
+    --border: #343d52; --accent: #6ea2ff; --accent-text: #0d1220; --hl: #3a3320; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.55; }
+header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+header h1 { font-size: 1.3rem; margin: 0; }
+header .sub { color: var(--muted); font-size: .95rem; flex: 1 1 260px; }
+.lang button { font: inherit; border: 1px solid var(--accent); background: transparent; color: var(--accent); padding: 5px 12px; border-radius: 8px; cursor: pointer; }
+.lang button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+nav.toc { background: var(--surface-2); padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 6px 18px; position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--border); }
+nav.toc a, a { color: var(--accent); }
+nav.toc a { text-decoration: none; font-weight: 600; }
+main { max-width: 1000px; margin: 0 auto; padding: 20px; }
+section { margin-bottom: 36px; scroll-margin-top: 60px; }
+h2 { font-size: 1.25rem; border-bottom: 2px solid var(--accent); padding-bottom: 4px; }
+.cta { display: inline-block; background: var(--accent); color: var(--accent-text); padding: 10px 18px; border-radius: 10px; text-decoration: none; font-weight: 700; margin: 6px 0; }
+.salist { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin: 12px 0 20px; }
+.salist a { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; text-decoration: none; color: var(--text); font-size: .92rem; }
+.salist a b { color: var(--accent); }
+.salist a.main { border-color: var(--accent); background: var(--hl); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; margin: 14px 0; scroll-margin-top: 60px; }
+.card.main { border: 2px solid var(--accent); }
+.card h3 { margin: 0 0 6px; font-size: 1.08rem; }
+.meta { color: var(--muted); font-size: .9rem; margin-bottom: 6px; }
+dl { display: grid; grid-template-columns: 170px 1fr; gap: 4px 12px; margin: 8px 0 0; font-size: .95rem; }
+dt { font-weight: 600; color: var(--muted); }
+dd { margin: 0; }
+ol.ses { margin: 6px 0 0; padding-left: 22px; font-size: .95rem; }
+ul.links { padding-left: 20px; }
+ul.links li { margin: 6px 0; }
+.ref { padding-left: 24px; text-indent: -24px; margin: 8px 0; font-size: .95rem; }
+.note { color: var(--muted); font-size: .88rem; }
+footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 20px; }
+@media (max-width: 600px) { dl { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 data-t="title"></h1>
+  <div class="sub" data-t="subtitle"></div>
+  <div class="lang" role="group" aria-label="Idioma">
+    <button id="btn-ca" aria-pressed="false">Català</button>
+    <button id="btn-es" aria-pressed="true">Castellano</button>
+  </div>
+</header>
+<nav class="toc">
+  <a href="index.html" data-t="nav_sim"></a>
+  <a href="#sa" data-t="nav_sa"></a>
+  <a href="#normativa" data-t="nav_law"></a>
+  <a href="#referencias" data-t="nav_ref"></a>
+</nav>
+<main>
+  <section>
+    <p data-t="intro"></p>
+    <a class="cta" href="index.html" data-t="cta"></a>
+  </section>
+
+  <section id="sa">
+    <h2 data-t="h_sa"></h2>
+    <p data-t="sa_intro"></p>
+    <div class="salist" id="salist"></div>
+    <div id="cards"></div>
+  </section>
+
+  <section id="normativa">
+    <h2 data-t="h_law"></h2>
+    <p data-t="law_intro"></p>
+    <ul class="links" id="laws"></ul>
+  </section>
+
+  <section id="referencias">
+    <h2 data-t="h_ref"></h2>
+    <p data-t="ref_intro"></p>
+    <div id="refs"></div>
+  </section>
+</main>
+<footer data-t="footer"></footer>
+
+<script>
+const T = {
+  es: {
+    title: "Programación didáctica · Física y Química 4.º ESO",
+    subtitle: "Reacciones químicas mediante las TIC · Trabajo Fin de Máster (UNIR)",
+    nav_sim: "Simulador", nav_sa: "Situaciones de aprendizaje", nav_law: "Normativa", nav_ref: "Referencias",
+    intro: "Esta página acompaña al simulador SimReacció y resume la programación didáctica anual de Física y Química de 4.º de ESO en Cataluña: las nueve situaciones de aprendizaje, la normativa en la que se basa y las referencias bibliográficas utilizadas.",
+    cta: "Abrir el simulador →",
+    h_sa: "Situaciones de aprendizaje", sa_intro: "La programación se organiza en nueve situaciones de aprendizaje (98 sesiones de 60 minutos). La SA4 se desarrolla completa en el trabajo y utiliza el simulador.",
+    h_law: "Leyes y reglamentos", law_intro: "Normativa estatal y autonómica utilizada en la programación.",
+    h_ref: "Referencias bibliográficas", ref_intro: "Referencias citadas en el trabajo (APA 7). Los enlaces llevan a la publicación original cuando está disponible.",
+    trim: "Trimestre", ses: "sesiones", weeks: "semanas", block: "Bloque de saberes", desc: "Descripción", ce: "Competencias específicas",
+    product: "Producto o evidencia", crit: "Criterios de evaluación", seq: "Secuencia de sesiones", res: "Recurso",
+    state: "Estado", inprep: "Ficha breve · desarrollo completo en preparación", full: "Desarrollada en el TFM",
+    footer: "Material elaborado por el docente. El código del simulador se generó con una herramienta de IA a partir de sus especificaciones."
+  },
+  ca: {
+    title: "Programació didàctica · Física i Química 4t ESO",
+    subtitle: "Reaccions químiques mitjançant les TIC · Treball Final de Màster (UNIR)",
+    nav_sim: "Simulador", nav_sa: "Situacions d'aprenentatge", nav_law: "Normativa", nav_ref: "Referències",
+    intro: "Aquesta pàgina acompanya el simulador SimReacció i resumeix la programació didàctica anual de Física i Química de 4t d'ESO a Catalunya: les nou situacions d'aprenentatge, la normativa en què es basa i les referències bibliogràfiques utilitzades.",
+    cta: "Obrir el simulador →",
+    h_sa: "Situacions d'aprenentatge", sa_intro: "La programació s'organitza en nou situacions d'aprenentatge (98 sessions de 60 minuts). La SA4 es desenvolupa completa en el treball i utilitza el simulador.",
+    h_law: "Lleis i reglaments", law_intro: "Normativa estatal i autonòmica utilitzada en la programació.",
+    h_ref: "Referències bibliogràfiques", ref_intro: "Referències citades en el treball (APA 7). Els enllaços porten a la publicació original quan està disponible.",
+    trim: "Trimestre", ses: "sessions", weeks: "setmanes", block: "Bloc de sabers", desc: "Descripció", ce: "Competències específiques",
+    product: "Producte o evidència", crit: "Criteris d'avaluació", seq: "Seqüència de sessions", res: "Recurs",
+    state: "Estat", inprep: "Fitxa breu · desenvolupament complet en preparació", full: "Desenvolupada en el TFM",
+    footer: "Material elaborat pel docent. El codi del simulador es va generar amb una eina d'IA a partir de les seves especificacions."
+  }
+};
+
+const SA = [
+  { n: 1, tri: 1, s: 8, w: "1-3",
+    t: { es: "Científicos en el laboratorio: medida, error y seguridad", ca: "Científics al laboratori: mesura, error i seguretat" },
+    b: { es: "Destrezas científicas básicas", ca: "Destreses científiques bàsiques" },
+    d: { es: "Normas y espacios del laboratorio, magnitudes y unidades, medida e incertidumbre, y diseño de una investigación sencilla.", ca: "Normes i espais del laboratori, magnituds i unitats, mesura i incertesa, i disseny d'una investigació senzilla." },
+    ce: "CEsp2, CEsp3, CEsp6",
+    p: { es: "Informe de una investigación sobre la medida.", ca: "Informe d'una investigació sobre la mesura." } },
+  { n: 2, tri: 1, s: 14, w: "4-8",
+    t: { es: "Del átomo a la tabla periódica", ca: "De l'àtom a la taula periòdica" },
+    b: { es: "La materia", ca: "La matèria" },
+    d: { es: "Evolución de los modelos atómicos, partículas subatómicas, configuración electrónica y organización del sistema periódico.", ca: "Evolució dels models atòmics, partícules subatòmiques, configuració electrònica i organització del sistema periòdic." },
+    ce: "CEsp1, CEsp3, CEsp6",
+    p: { es: "Línea del tiempo de los modelos atómicos.", ca: "Línia del temps dels models atòmics." } },
+  { n: 3, tri: 1, s: 16, w: "9-15",
+    t: { es: "¿Cómo se unen los átomos? Enlace y formulación", ca: "Com s'uneixen els àtoms? Enllaç i formulació" },
+    b: { es: "La materia", ca: "La matèria" },
+    d: { es: "Enlace iónico, covalente y metálico, propiedades de las sustancias y formulación y nomenclatura inorgánica según la IUPAC.", ca: "Enllaç iònic, covalent i metàl·lic, propietats de les substàncies i formulació i nomenclatura inorgànica segons la IUPAC." },
+    ce: "CEsp1, CEsp3",
+    p: { es: "Práctica de propiedades de las sustancias y prueba de formulación.", ca: "Pràctica de propietats de les substàncies i prova de formulació." } },
+  { n: 4, tri: 2, s: 9, w: "16-18", main: true,
+    t: { es: "Reacciones químicas en casa: del simulador al laboratorio", ca: "Reaccions químiques a casa: del simulador al laboratori" },
+    b: { es: "El cambio; la materia; destrezas científicas", ca: "El canvi; la matèria; destreses científiques" },
+    d: { es: "Pregunta guía: ¿qué les ocurre a los átomos en las reacciones químicas que suceden en casa? El alumnado predice y observa con el simulador, lo comprueba en el laboratorio y elabora una infografía sobre una reacción doméstica.", ca: "Pregunta guia: què els passa als àtoms en les reaccions químiques que tenen lloc a casa? L'alumnat prediu i observa amb el simulador, ho comprova al laboratori i elabora una infografia sobre una reacció domèstica." },
+    ce: "CEsp1, CEsp2, CEsp3, CEsp4",
+    crit: "1.1, 1.2, 2.1, 2.3, 2.5, 3.2, 4.1",
+    p: { es: "E1 informe de laboratorio · E2 infografía y presentación · E3 prueba individual.", ca: "E1 informe de laboratori · E2 infografia i presentació · E3 prova individual." },
+    seq: { es: ["¿Desaparece la materia? Motivación, planificación y evaluación inicial", "Ecuaciones químicas y ajuste", "Práctica de laboratorio: conservación de la masa y velocidad", "Cantidad de materia: ¿cuánto CO₂ se escapó?", "Teoría de colisiones y análisis crítico del simulador", "Reacciones del entorno doméstico (puzle de expertos)", "Validación del simulador y elaboración de la infografía", "Presentación y coevaluación cruzada", "Prueba individual y reflexión"],
+           ca: ["Desapareix la matèria? Motivació, planificació i avaluació inicial", "Equacions químiques i ajust", "Pràctica de laboratori: conservació de la massa i velocitat", "Quantitat de substància: quant CO₂ es va escapar?", "Teoria de col·lisions i anàlisi crítica del simulador", "Reaccions de l'entorn domèstic (trencaclosques d'experts)", "Validació del simulador i elaboració de la infografia", "Presentació i coavaluació creuada", "Prova individual i reflexió"] } },
+  { n: 5, tri: 2, s: 11, w: "19-22",
+    t: { es: "La química del carbono en nuestra vida", ca: "La química del carboni a la nostra vida" },
+    b: { es: "La materia; el cambio", ca: "La matèria; el canvi" },
+    d: { es: "Compuestos del carbono, grupos funcionales sencillos y formulación orgánica; plásticos, combustibles y su impacto. Incluye la recuperación de criterios de la SA4.", ca: "Compostos del carboni, grups funcionals senzills i formulació orgànica; plàstics, combustibles i el seu impacte. Inclou la recuperació de criteris de la SA4." },
+    ce: "CEsp1, CEsp3, CEsp5",
+    p: { es: "Debate argumentado sobre el uso de los plásticos.", ca: "Debat argumentat sobre l'ús dels plàstics." } },
+  { n: 6, tri: 2, s: 8, w: "23-25",
+    t: { es: "¿Cómo nos movemos? Cinemática en el entorno", ca: "Com ens movem? Cinemàtica a l'entorn" },
+    b: { es: "La interacción", ca: "La interacció" },
+    d: { es: "Posición, velocidad y aceleración; movimientos rectilíneos y circulares; toma de datos con el móvil y representación gráfica.", ca: "Posició, velocitat i acceleració; moviments rectilinis i circulars; presa de dades amb el mòbil i representació gràfica." },
+    ce: "CEsp1, CEsp2, CEsp4",
+    p: { es: "Estudio cinemático de un desplazamiento real.", ca: "Estudi cinemàtic d'un desplaçament real." } },
+  { n: 7, tri: 3, s: 12, w: "26-29",
+    t: { es: "Fuerzas que mueven el mundo", ca: "Forces que mouen el món" },
+    b: { es: "La interacción", ca: "La interacció" },
+    d: { es: "Leyes de Newton, fuerzas cotidianas, rozamiento y gravitación universal.", ca: "Lleis de Newton, forces quotidianes, fregament i gravitació universal." },
+    ce: "CEsp1, CEsp2, CEsp6",
+    p: { es: "Práctica de dinámica y resolución de problemas.", ca: "Pràctica de dinàmica i resolució de problemes." } },
+  { n: 8, tri: 3, s: 8, w: "30-32",
+    t: { es: "Presión y fluidos: del océano a la atmósfera", ca: "Pressió i fluids: de l'oceà a l'atmosfera" },
+    b: { es: "La interacción", ca: "La interacció" },
+    d: { es: "Presión, principios de Pascal y de Arquímedes, presión atmosférica y fenómenos meteorológicos.", ca: "Pressió, principis de Pascal i d'Arquimedes, pressió atmosfèrica i fenòmens meteorològics." },
+    ce: "CEsp1, CEsp2",
+    p: { es: "Diseño experimental sobre flotación.", ca: "Disseny experimental sobre flotació." } },
+  { n: 9, tri: 3, s: 12, w: "33-37",
+    t: { es: "Energía para un futuro sostenible", ca: "Energia per a un futur sostenible" },
+    b: { es: "La energía; la ciencia en la sociedad", ca: "L'energia; la ciència a la societat" },
+    d: { es: "Energía, trabajo, potencia y calor; fuentes de energía, eficiencia y sostenibilidad, con un proyecto de ahorro energético en el centro.", ca: "Energia, treball, potència i calor; fonts d'energia, eficiència i sostenibilitat, amb un projecte d'estalvi energètic al centre." },
+    ce: "CEsp1, CEsp4, CEsp5",
+    p: { es: "Proyecto de auditoría energética del centro.", ca: "Projecte d'auditoria energètica del centre." } }
+];
+
+const LAWS = [
+  { es: "Ley Orgánica 2/2006, de 3 de mayo, de Educación (LOE)", ca: "Llei orgànica 2/2006, de 3 de maig, d'educació (LOE)", u: "https://www.boe.es/buscar/act.php?id=BOE-A-2006-7899" },
+  { es: "Ley Orgánica 3/2020, de 29 de diciembre, por la que se modifica la LOE (LOMLOE)", ca: "Llei orgànica 3/2020, de 29 de desembre, per la qual es modifica la LOE (LOMLOE)", u: "https://www.boe.es/buscar/act.php?id=BOE-A-2020-17264" },
+  { es: "Real Decreto 217/2022, de 29 de marzo, ordenación y enseñanzas mínimas de la ESO", ca: "Reial decret 217/2022, de 29 de març, ordenació i ensenyaments mínims de l'ESO", u: "https://www.boe.es/buscar/act.php?id=BOE-A-2022-4975" },
+  { es: "Ley 12/2009, de 10 de julio, de Educación (Cataluña)", ca: "Llei 12/2009, del 10 de juliol, d'educació", u: "https://www.boe.es/buscar/act.php?id=BOE-A-2009-13038" },
+  { es: "Decreto 175/2022, de 27 de septiembre, de ordenación de las enseñanzas de la educación básica", ca: "Decret 175/2022, de 27 de setembre, d'ordenació dels ensenyaments de l'educació bàsica", u: "https://portaljuridic.gencat.cat/eli/es-ct/d/2022/09/27/175",
+    extra: { es: "Versión en castellano (PDF)", ca: "Versió en castellà (PDF)", u: "https://www.campuseducacion.com/blog/wp-content/uploads/2022/10/Curriculo-LOMLOE-ensenanzas-basicas-Cataluna.pdf" } },
+  { es: "Decreto 480/2024, de 17 de diciembre, de modificación del Decreto 175/2022", ca: "Decret 480/2024, de 17 de desembre, de modificació del Decret 175/2022", u: "https://portaljuridic.gencat.cat/eli/es-ct/d/2024/12/17/480" },
+  { es: "Decreto 150/2017, de 17 de octubre, de la atención educativa al alumnado en el marco de un sistema educativo inclusivo", ca: "Decret 150/2017, de 17 d'octubre, de l'atenció educativa a l'alumnat en el marc d'un sistema educatiu inclusiu", u: "https://portaljuridic.gencat.cat/eli/es-ct/d/2017/10/17/150" },
+  { es: "Decreto 102/2010, de 3 de agosto, de autonomía de los centros educativos", ca: "Decret 102/2010, de 3 d'agost, d'autonomia dels centres educatius", u: "https://portaljuridic.gencat.cat/eli/es-ct/d/2010/08/03/102" },
+  { es: "Orden EDF/66/2026, de 22 de abril, calendario escolar 2026-2027 a 2028-2029", ca: "Ordre EDF/66/2026, de 22 d'abril, calendari escolar 2026-2027 a 2028-2029", u: "https://portaldogc.gencat.cat/utilsEADOP/PDF/9653/2147444.pdf" }
+];
+
+const REFS = [
+  ["Anderson, L. W. y Krathwohl, D. R. (Eds.). (2001). <i>A taxonomy for learning, teaching, and assessing: A revision of Bloom's taxonomy of educational objectives</i>. Longman.", ""],
+  ["Aronson, E. y Patnoe, S. (1997). <i>The jigsaw classroom: Building cooperation in the classroom</i> (2.ª ed.). Longman.", ""],
+  ["Ausubel, D. P., Novak, J. D. y Hanesian, H. (1983). <i>Psicología educativa: un punto de vista cognoscitivo</i> (2.ª ed.). Trillas.", ""],
+  ["Biggs, J. (1996). Enhancing teaching through constructive alignment. <i>Higher Education, 32</i>(3), 347-364.", "https://doi.org/10.1007/BF00138871"],
+  ["CAST. (2018). <i>Universal Design for Learning Guidelines version 2.2</i>.", "http://udlguidelines.cast.org"],
+  ["Johnson, D. W., Johnson, R. T. y Holubec, E. J. (1999). <i>El aprendizaje cooperativo en el aula</i>. Paidós.", ""],
+  ["Johnstone, A. H. (1991). Why is science difficult to learn? Things are seldom what they seem. <i>Journal of Computer Assisted Learning, 7</i>(2), 75-83.", "https://doi.org/10.1111/j.1365-2729.1991.tb00230.x"],
+  ["López-Banet, L., Ruiz Rosell, M. de los Á. y Martínez-Carmona, M. (2025). Físico o químico: modelización de los cambios en Educación Secundaria. <i>Educación Química, 36</i>(3).", "https://doi.org/10.22201/fq.18708404e.2025.3.89825"],
+  ["Macías, K. y Mera, S. (2026). Aplicación de simuladores digitales en la enseñanza de reacciones químicas y balanceo de ecuaciones. <i>Esprint Investigación, 5</i>(Esp. 2), 54-67.", "https://doi.org/10.61347/ei.v5iEsp.2.344"],
+  ["Moreno-Mediavilla, D., Pascual, V. y Palacios, A. (2025). Simulaciones virtuales y emociones hacia el estudio de la química: una revisión sistemática. <i>Campus Virtuales, 14</i>(2), 139-152.", "https://doi.org/10.54988/cv.2025.2.1604"],
+  ["Pujolàs, P. (2008). <i>9 ideas clave. El aprendizaje cooperativo</i>. Graó.", ""],
+  ["Ritchhart, R., Church, M. y Morrison, K. (2014). <i>Hacer visible el pensamiento: cómo promover el compromiso, la comprensión y la autonomía de los estudiantes</i>. Paidós.", ""],
+  ["Thomas, J. W. (2000). <i>A review of research on project-based learning</i>. Autodesk Foundation.", ""],
+  ["Vergara-González, R. M. y Carrillo-Rosúa, J. (2025). Uso de inteligencia artificial para diseñar propuestas didácticas de Física y Química en Educación Secundaria Obligatoria. <i>Aula, 31</i>, Artículo e32270.", "https://doi.org/10.14201/aula2025.32270"],
+  ["Vygotski, L. S. (1979). <i>El desarrollo de los procesos psicológicos superiores</i>. Crítica.", ""],
+  ["White, R. y Gunstone, R. (1992). <i>Probing understanding</i>. Falmer Press.", ""]
+];
+
+let lang = "es";
+try { const s = localStorage.getItem("simreaccio-lang"); if (s === "ca" || s === "es") lang = s; } catch (e) {}
+
+function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+
+function render() {
+  const t = T[lang];
+  document.documentElement.lang = lang;
+  document.title = t.title;
+  document.querySelectorAll("[data-t]").forEach(el => { el.textContent = t[el.dataset.t]; });
+  document.getElementById("btn-ca").setAttribute("aria-pressed", lang === "ca");
+  document.getElementById("btn-es").setAttribute("aria-pressed", lang === "es");
+
+  document.getElementById("salist").innerHTML = SA.map(a =>
+    `<a href="#sa${a.n}" class="${a.main ? "main" : ""}"><b>SA${a.n}.</b> ${esc(a.t[lang])}</a>`).join("");
+
+  document.getElementById("cards").innerHTML = SA.map(a => `
+    <article class="card${a.main ? " main" : ""}" id="sa${a.n}">
+      <h3>SA${a.n}. ${esc(a.t[lang])}</h3>
+      <div class="meta">${t.trim} ${a.tri} · ${a.s} ${t.ses} · ${t.weeks} ${a.w}</div>
+      <dl>
+        <dt>${t.block}</dt><dd>${esc(a.b[lang])}</dd>
+        <dt>${t.desc}</dt><dd>${esc(a.d[lang])}</dd>
+        <dt>${t.ce}</dt><dd>${a.ce}</dd>
+        ${a.crit ? `<dt>${t.crit}</dt><dd>${a.crit}</dd>` : ""}
+        <dt>${t.product}</dt><dd>${esc(a.p[lang])}</dd>
+        ${a.seq ? `<dt>${t.seq}</dt><dd><ol class="ses">${a.seq[lang].map(x => `<li>${esc(x)}</li>`).join("")}</ol></dd>` : ""}
+        ${a.main ? `<dt>${t.res}</dt><dd><a href="index.html">SimReacció</a></dd>` : ""}
+        <dt>${t.state}</dt><dd>${a.main ? t.full : t.inprep}</dd>
+      </dl>
+    </article>`).join("");
+
+  document.getElementById("laws").innerHTML = LAWS.map(l =>
+    `<li><a href="${l.u}" target="_blank" rel="noopener">${esc(l[lang])}</a>${l.extra ? ` · <a href="${l.extra.u}" target="_blank" rel="noopener">${esc(l.extra[lang])}</a>` : ""}</li>`).join("");
+
+  document.getElementById("refs").innerHTML = REFS.map(([r, u]) =>
+    `<p class="ref">${r}${u ? ` <a href="${u}" target="_blank" rel="noopener">${u}</a>` : ""}</p>`).join("");
+}
+
+function setLang(l) { lang = l; try { localStorage.setItem("simreaccio-lang", l); } catch (e) {} render(); }
+document.getElementById("btn-ca").addEventListener("click", () => setLang("ca"));
+document.getElementById("btn-es").addEventListener("click", () => setLang("es"));
+render();
+</script>
+</body>
+</html>

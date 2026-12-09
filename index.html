@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SimReacció</title>
+<meta name="description" content="Simulador bilingüe (català/castellà) de reaccions químiques per a 4t d'ESO: model de partícules, ajust d'equacions, càlculs, joc i qüestionari.">
+<style>
+:root {
+  --bg: #f6f7fb; --surface: #ffffff; --surface-2: #eef1f8; --text: #1b2333; --muted: #5a6478;
+  --border: #d5dae6; --accent: #1f5fbf; --accent-text: #ffffff; --ok: #1e7d3c; --ok-bg: #e3f4e8;
+  --err: #b3261e; --err-bg: #fbe5e3; --warn-bg: #fff4d6; --canvas: #fbfcff; --grid: #e6e9f2;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161f; --surface: #1b2130; --surface-2: #242b3d; --text: #e7ebf3; --muted: #a3acc0;
+    --border: #343d52; --accent: #6ea2ff; --accent-text: #0d1220; --ok: #6fd28c; --ok-bg: #173a24;
+    --err: #ff8a80; --err-bg: #3d1b1a; --warn-bg: #3a3218; --canvas: #161b27; --grid: #262e40;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161f; --surface: #1b2130; --surface-2: #242b3d; --text: #e7ebf3; --muted: #a3acc0;
+  --border: #343d52; --accent: #6ea2ff; --accent-text: #0d1220; --ok: #6fd28c; --ok-bg: #173a24;
+  --err: #ff8a80; --err-bg: #3d1b1a; --warn-bg: #3a3218; --canvas: #161b27; --grid: #262e40;
+}
+* { box-sizing: border-box; }
+html { font-size: 17px; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.5; }
+header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+header h1 { margin: 0; font-size: 1.35rem; }
+header .sub { color: var(--muted); font-size: .9rem; flex: 1 1 260px; }
+.lang { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.lang button { border: 0; background: transparent; color: var(--text); padding: 6px 12px; font: inherit; cursor: pointer; }
+.proglink { color: var(--accent); font-weight: 600; text-decoration: none; margin-right: 12px; }
+.proglink:hover { text-decoration: underline; }
+.lang button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+nav { display: flex; gap: 4px; padding: 8px 16px 0; overflow-x: auto; background: var(--surface); border-bottom: 1px solid var(--border); }
+nav button { border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); padding: 8px 12px; font: inherit; cursor: pointer; white-space: nowrap; }
+nav button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+section[hidden] { display: none; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+.card h2 { margin: 0 0 8px; font-size: 1.15rem; }
+.card h3 { margin: 12px 0 6px; font-size: 1rem; }
+.muted { color: var(--muted); }
+.row { display: flex; gap: 16px; flex-wrap: wrap; }
+.col { flex: 1 1 300px; min-width: 0; }
+label { font-weight: 600; font-size: .92rem; }
+select, input[type=number], input[type=text] { font: inherit; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); }
+input[type=number] { width: 4.2em; text-align: center; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.btn { font: inherit; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text); padding: 7px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+.btn.ghost { background: transparent; color: var(--accent); }
+.btn:focus-visible, nav button:focus-visible, .lang button:focus-visible, .opt:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.eq { font-size: 1.35rem; font-weight: 600; text-align: center; padding: 8px; background: var(--surface-2); border-radius: 8px; overflow-x: auto; }
+.eq .coef { color: var(--accent); }
+#box { height: 340px; } #chart, #profile { height: 200px; }
+canvas { display: block; width: 100%; background: var(--canvas); border: 1px solid var(--border); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+th, td { border: 1px solid var(--border); padding: 4px 8px; text-align: center; }
+th { background: var(--surface-2); }
+.legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: .85rem; margin-top: 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 4px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; border: 1px solid #0004; }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 16px; margin: 10px 0; }
+.fb { padding: 8px 12px; border-radius: 8px; margin-top: 8px; }
+.fb.ok { background: var(--ok-bg); color: var(--ok); }
+.fb.err { background: var(--err-bg); color: var(--err); }
+.fb.info { background: var(--warn-bg); }
+.balance { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; font-size: 1.2rem; padding: 10px; background: var(--surface-2); border-radius: 8px; }
+.balance .term { display: inline-flex; align-items: center; gap: 4px; }
+.pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: .8rem; background: var(--surface-2); border: 1px solid var(--border); }
+.opt { display: block; width: 100%; text-align: left; font: inherit; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; margin: 6px 0; cursor: pointer; }
+.opt.right { background: var(--ok-bg); border-color: var(--ok); }
+.opt.wrong { background: var(--err-bg); border-color: var(--err); }
+.big { font-size: 2rem; font-weight: 700; }
+.stat { display: flex; gap: 16px; flex-wrap: wrap; margin: 8px 0; }
+.stat div { background: var(--surface-2); border-radius: 8px; padding: 6px 12px; }
+footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 16px; }
+@media (max-width: 600px) { html { font-size: 16px; } .eq { font-size: 1.1rem; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>SimReacció</h1>
+  <div class="sub" data-i18n="subtitle"></div>
+  <a class="proglink" href="programacion.html" data-i18n="prog_link"></a>
+  <div class="lang" role="group" aria-label="Idioma / Idioma">
+    <button id="btn-ca" aria-pressed="true">Català</button>
+    <button id="btn-es" aria-pressed="false">Castellano</button>
+  </div>
+</header>
+<nav role="tablist" id="tabs">
+  <button role="tab" data-tab="sim" aria-selected="true" data-i18n="tab_sim"></button>
+  <button role="tab" data-tab="bal" aria-selected="false" data-i18n="tab_bal"></button>
+  <button role="tab" data-tab="calc" aria-selected="false" data-i18n="tab_calc"></button>
+  <button role="tab" data-tab="game" aria-selected="false" data-i18n="tab_game"></button>
+  <button role="tab" data-tab="quiz" aria-selected="false" data-i18n="tab_quiz"></button>
+  <button role="tab" data-tab="glos" aria-selected="false" data-i18n="tab_glos"></button>
+</nav>
+<main>
+<!-- ============ SIMULADOR ============ -->
+<section id="sim" role="tabpanel">
+  <div class="card">
+    <h2 data-i18n="sim_title"></h2>
+    <p class="muted" data-i18n="sim_intro"></p>
+    <div class="row" style="align-items:end">
+      <div class="col">
+        <label for="rx" data-i18n="choose_rx"></label><br>
+        <select id="rx" style="width:100%"></select>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="play" data-i18n="play"></button>
+        <button class="btn ghost" id="reset" data-i18n="reset"></button>
+      </div>
+    </div>
+    <div class="eq" id="eq" aria-live="polite" style="margin-top:10px"></div>
+    <div class="controls" id="amounts"></div>
+    <div class="controls">
+      <div><label for="temp"><span data-i18n="temp"></span>: <span id="tempv"></span> K</label><input type="range" id="temp" min="200" max="600" step="10" value="300"></div>
+      <div><label for="ea"><span data-i18n="ea"></span>: <span id="eav"></span></label><input type="range" id="ea" min="0" max="2" step="1" value="1"></div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col" style="flex:2 1 420px">
+      <div class="card">
+        <canvas id="box" height="340" aria-label="" role="img"></canvas>
+        <div class="legend" id="legend"></div>
+        <div class="stat">
+          <div><span data-i18n="collisions"></span>: <b id="ncol">0</b></div>
+          <div><span data-i18n="effective"></span>: <b id="neff">0</b></div>
+          <div><span data-i18n="time"></span>: <b id="tsim">0.0</b> s</div>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h3 data-i18n="atom_count"></h3>
+        <table id="atoms"></table>
+        <p class="muted" style="font-size:.85rem" data-i18n="atom_note"></p>
+        <h3 data-i18n="mass_title"></h3>
+        <table id="mass"></table>
+      </div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col">
+      <div class="card">
+        <h3 data-i18n="chart_title"></h3>
+        <canvas id="chart" height="200" role="img"></canvas>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h3 data-i18n="profile_title"></h3>
+        <canvas id="profile" height="200" role="img"></canvas>
+        <p class="muted" style="font-size:.85rem" data-i18n="profile_note"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ AJUSTA ============ -->
+<section id="bal" role="tabpanel" hidden>
+  <div class="card">
+    <h2 data-i18n="bal_title"></h2>
+    <p class="muted" data-i18n="bal_intro"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <label for="bal-level" data-i18n="level"></label>
+      <select id="bal-level"></select>
+      <span class="pill" id="bal-prog"></span>
+    </div>
+    <div class="balance" id="bal-eq" style="margin-top:12px"></div>
+    <table id="bal-atoms" style="margin-top:10px"></table>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn" id="bal-check" data-i18n="check"></button>
+      <button class="btn ghost" id="bal-next" data-i18n="next"></button>
+      <button class="btn ghost" id="bal-hint" data-i18n="hint"></button>
+    </div>
+    <div id="bal-fb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ============ CALCULA ============ -->
+<section id="calc" role="tabpanel" hidden>
+  <div class="card">
+    <h2 data-i18n="calc_title"></h2>
+    <p class="muted" data-i18n="calc_intro"></p>
+    <p><span class="pill" id="calc-level"></span> <span class="pill" id="calc-prog"></span></p>
+    <p id="calc-q" style="font-size:1.05rem"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input type="text" inputmode="decimal" id="calc-in" aria-label="" style="width:8em"> <span id="calc-unit"></span>
+      <button class="btn" id="calc-check" data-i18n="check"></button>
+      <button class="btn ghost" id="calc-sol" data-i18n="solution"></button>
+      <button class="btn ghost" id="calc-next" data-i18n="next"></button>
+    </div>
+    <div id="calc-fb" aria-live="polite"></div>
+    <p class="muted" style="font-size:.85rem;margin-top:12px" data-i18n="masses"></p>
+  </div>
+</section>
+
+<!-- ============ JOC ============ -->
+<section id="game" role="tabpanel" hidden>
+  <div class="card">
+    <h2 data-i18n="game_title"></h2>
+    <p class="muted" data-i18n="game_intro"></p>
+    <div class="stat">
+      <div><span data-i18n="time_left"></span>: <span class="big" id="g-time">60</span> s</div>
+      <div><span data-i18n="points"></span>: <span class="big" id="g-score">0</span></div>
+      <div><span data-i18n="record"></span>: <span class="big" id="g-best">0</span></div>
+    </div>
+    <button class="btn" id="g-start" data-i18n="start"></button>
+    <div class="balance" id="g-eq" style="margin-top:12px"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn" id="g-check" data-i18n="check" disabled></button>
+      <button class="btn ghost" id="g-skip" data-i18n="skip" disabled></button>
+    </div>
+    <div id="g-fb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ============ QÜESTIONARI ============ -->
+<section id="quiz" role="tabpanel" hidden>
+  <div class="card">
+    <h2 data-i18n="quiz_title"></h2>
+    <p><span class="pill" id="q-prog"></span></p>
+    <p id="q-text" style="font-size:1.05rem;font-weight:600"></p>
+    <div id="q-opts"></div>
+    <div id="q-fb" aria-live="polite"></div>
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="q-next" data-i18n="next"></button></div>
+  </div>
+</section>
+
+<!-- ============ GLOSSARI ============ -->
+<section id="glos" role="tabpanel" hidden>
+  <div class="card">
+    <h2 data-i18n="glos_title"></h2>
+    <table id="glos-t"></table>
+  </div>
+</section>
+</main>
+<footer data-i18n="footer"></footer>
+
+<script>
+"use strict";
+/* ================= TEXTOS ================= */
+const T = {
+  ca: {
+    subtitle: "Reaccions químiques · Física i Química 4t d'ESO",
+    prog_link: "Programació, normativa i referències →",
+    tab_sim: "Simulador", tab_bal: "Ajusta", tab_calc: "Calcula", tab_game: "Joc", tab_quiz: "Qüestionari", tab_glos: "Glossari",
+    sim_title: "Què passa, àtom a àtom, en una reacció química?",
+    sim_intro: "Tria una reacció, ajusta les quantitats i prem Inicia. Les partícules només reaccionen si xoquen amb prou energia (xoc eficaç). Observa que els àtoms i la massa es conserven.",
+    choose_rx: "Reacció", play: "Inicia", pause: "Pausa", reset: "Reinicia",
+    temp: "Temperatura", ea: "Energia d'activació", ea_levels: ["baixa", "mitjana", "alta"],
+    molecules_of: "Molècules de", collisions: "Xocs", effective: "Xocs eficaços", time: "Temps",
+    atom_count: "Recompte d'àtoms", element: "Element", in_reactants: "En reactius", in_products: "En productes", total: "Total",
+    atom_note: "El total de cada element no canvia mai: els àtoms només es reorganitzen.",
+    mass_title: "Massa (en unitats de massa atòmica, u)", m_react: "Massa de reactius", m_prod: "Massa de productes", m_total: "Massa total",
+    chart_title: "Nombre de molècules en funció del temps", profile_title: "Perfil d'energia (ampliació)",
+    profile_note: "Com més alta és l'energia d'activació, menys xocs són eficaços i més lenta és la reacció.",
+    reactants: "Reactius", products: "Productes", progress: "Avanç de la reacció", energy: "Energia",
+    box_label: "Caixa amb partícules en moviment",
+    bal_title: "Ajusta l'equació", bal_intro: "Escriu els coeficients perquè hi hagi els mateixos àtoms de cada element als dos costats. Només pots canviar els coeficients, no els subíndexs.",
+    level: "Nivell", levels: ["Bàsic", "Mitjà", "Repte"], check: "Comprova", next: "Següent", hint: "Pista", solution: "Solució",
+    left: "Esquerra", right: "Dreta",
+    bal_ok: "Correcte! L'equació està ajustada.", bal_simplify: "Està ajustada, però els coeficients es poden simplificar.",
+    bal_err: "Encara no està ajustada. Revisa els elements marcats en vermell.",
+    bal_hint: "Comença per l'element que apareix en menys substàncies i deixa l'oxigen i l'hidrogen per al final.",
+    exercise: "Exercici", of: "de",
+    calc_title: "Calcula amb la quantitat de substància", calc_intro: "Resol cada problema i escriu el resultat. Pots utilitzar la calculadora.",
+    calc_ok: "Correcte!", calc_err: "No és correcte. Revisa els passos o demana la solució.", calc_nan: "Escriu un nombre (pots usar coma decimal).",
+    masses: "Masses atòmiques: H = 1; C = 12; N = 14; O = 16; Na = 23; Cl = 35,5.",
+    game_title: "Contrarellotge d'ajust", game_intro: "Tens 60 segons per ajustar tantes equacions com puguis. Cada equació correcta suma un punt.",
+    time_left: "Temps", points: "Punts", record: "Rècord", start: "Comença", skip: "Salta",
+    game_over: "Temps esgotat! Has aconseguit", game_pts: "punts.",
+    quiz_title: "Qüestionari", question: "Pregunta", quiz_end: "Has acabat el qüestionari. Encerts:", restart: "Torna a començar",
+    q_right: "Correcte!", q_wrong: "No és correcte.",
+    glos_title: "Glossari bilingüe", g_es: "Castellano", g_ca: "Català", g_def: "Significat",
+    footer: "Recurs educatiu de lliure ús (llicència MIT per al codi; CC BY-SA 4.0 per als continguts). Representació simplificada: les mides, distàncies i velocitats no són a escala.",
+  },
+  es: {
+    subtitle: "Reacciones químicas · Física y Química 4.º de ESO",
+    prog_link: "Programación, normativa y referencias →",
+    tab_sim: "Simulador", tab_bal: "Ajusta", tab_calc: "Calcula", tab_game: "Juego", tab_quiz: "Cuestionario", tab_glos: "Glosario",
+    sim_title: "¿Qué ocurre, átomo a átomo, en una reacción química?",
+    sim_intro: "Elige una reacción, ajusta las cantidades y pulsa Iniciar. Las partículas solo reaccionan si chocan con suficiente energía (choque eficaz). Observa que los átomos y la masa se conservan.",
+    choose_rx: "Reacción", play: "Iniciar", pause: "Pausa", reset: "Reiniciar",
+    temp: "Temperatura", ea: "Energía de activación", ea_levels: ["baja", "media", "alta"],
+    molecules_of: "Moléculas de", collisions: "Choques", effective: "Choques eficaces", time: "Tiempo",
+    atom_count: "Recuento de átomos", element: "Elemento", in_reactants: "En reactivos", in_products: "En productos", total: "Total",
+    atom_note: "El total de cada elemento nunca cambia: los átomos solo se reorganizan.",
+    mass_title: "Masa (en unidades de masa atómica, u)", m_react: "Masa de reactivos", m_prod: "Masa de productos", m_total: "Masa total",
+    chart_title: "Número de moléculas en función del tiempo", profile_title: "Perfil de energía (ampliación)",
+    profile_note: "Cuanto más alta es la energía de activación, menos choques son eficaces y más lenta es la reacción.",
+    reactants: "Reactivos", products: "Productos", progress: "Avance de la reacción", energy: "Energía",
+    box_label: "Caja con partículas en movimiento",
+    bal_title: "Ajusta la ecuación", bal_intro: "Escribe los coeficientes para que haya los mismos átomos de cada elemento a ambos lados. Solo puedes cambiar los coeficientes, no los subíndices.",
+    level: "Nivel", levels: ["Básico", "Medio", "Reto"], check: "Comprobar", next: "Siguiente", hint: "Pista", solution: "Solución",
+    left: "Izquierda", right: "Derecha",
+    bal_ok: "¡Correcto! La ecuación está ajustada.", bal_simplify: "Está ajustada, pero los coeficientes se pueden simplificar.",
+    bal_err: "Todavía no está ajustada. Revisa los elementos marcados en rojo.",
+    bal_hint: "Empieza por el elemento que aparece en menos sustancias y deja el oxígeno y el hidrógeno para el final.",
+    exercise: "Ejercicio", of: "de",
+    calc_title: "Calcula con la cantidad de sustancia", calc_intro: "Resuelve cada problema y escribe el resultado. Puedes usar la calculadora.",
+    calc_ok: "¡Correcto!", calc_err: "No es correcto. Revisa los pasos o pide la solución.", calc_nan: "Escribe un número (puedes usar coma decimal).",
+    masses: "Masas atómicas: H = 1; C = 12; N = 14; O = 16; Na = 23; Cl = 35,5.",
+    game_title: "Contrarreloj de ajuste", game_intro: "Tienes 60 segundos para ajustar tantas ecuaciones como puedas. Cada ecuación correcta suma un punto.",
+    time_left: "Tiempo", points: "Puntos", record: "Récord", start: "Empezar", skip: "Saltar",
+    game_over: "¡Tiempo agotado! Has conseguido", game_pts: "puntos.",
+    quiz_title: "Cuestionario", question: "Pregunta", quiz_end: "Has terminado el cuestionario. Aciertos:", restart: "Volver a empezar",
+    q_right: "¡Correcto!", q_wrong: "No es correcto.",
+    glos_title: "Glosario bilingüe", g_es: "Castellano", g_ca: "Català", g_def: "Significado",
+    footer: "Recurso educativo de libre uso (licencia MIT para el código; CC BY-SA 4.0 para los contenidos). Representación simplificada: los tamaños, distancias y velocidades no están a escala.",
+  }
+};
+let lang = "ca";
+try { const s = localStorage.getItem("simreaccio-lang"); if (s === "ca" || s === "es") lang = s; } catch (e) {}
+const t = (k) => T[lang][k];
+
+/* ================= QUÍMICA BÀSICA ================= */
+const MASS = { H: 1, C: 12, N: 14, O: 16, Na: 23, Mg: 24.3, Al: 27, Cl: 35.5, Ca: 40, Fe: 55.8, Zn: 65.4 };
+const COLOR = { H: "#f4f4f4", C: "#3a3a3a", N: "#2f6fe0", O: "#e0352b", Na: "#9b59d0", Cl: "#2fae4e", Fe: "#c97a2c" };
+const RAD = { H: 5, C: 8, N: 8, O: 8, Na: 9, Cl: 8.5, Fe: 9 };
+function parseFormula(f) {
+  // admet parèntesis, p. ex. Ca(OH)2
+  let i = 0;
+  function group() {
+    const c = {};
+    while (i < f.length && f[i] !== ")") {
+      let part;
+      if (f[i] === "(") { i++; part = group(); i++; }
+      else { let m = f.slice(i).match(/^[A-Z][a-z]?/); if (!m) throw new Error("formula " + f); i += m[0].length; part = { [m[0]]: 1 }; }
+      let n = f.slice(i).match(/^\d+/); let k = 1; if (n) { k = +n[0]; i += n[0].length; }
+      for (const e in part) c[e] = (c[e] || 0) + part[e] * k;
+    }
+    return c;
+  }
+  return group();
+}
+const molar = (f) => { const c = parseFormula(f); let m = 0; for (const e in c) m += MASS[e] * c[e]; return m; };
+const fmt = (f) => f.replace(/(\d+)/g, "<sub>$1</sub>");
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+
+/* ================= ESPÈCIES I REACCIONS ================= */
+const SP = {
+  H2: [["H", -4, 0], ["H", 4, 0]],
+  O2: [["O", -6, 0], ["O", 6, 0]],
+  H2O: [["O", 0, -2], ["H", -8, 5], ["H", 8, 5]],
+  CH4: [["C", 0, 0], ["H", -8, -7], ["H", 8, -7], ["H", -8, 7], ["H", 8, 7]],
+  CO2: [["O", -13, 0], ["C", 0, 0], ["O", 13, 0]],
+  N2: [["N", -6, 0], ["N", 6, 0]],
+  NH3: [["N", 0, 2], ["H", -9, 7], ["H", 9, 7], ["H", 0, -9]],
+  HCl: [["H", -8, 0], ["Cl", 5, 0]],
+  NaOH: [["Na", -10, 0], ["O", 5, 0], ["H", 14, 0]],
+  NaCl: [["Na", -7, 0], ["Cl", 8, 0]],
+  Fe: [["Fe", 0, 0]],
+  Fe2O3: [["Fe", -9, 4], ["Fe", 9, 4], ["O", 0, -6], ["O", -18, -4], ["O", 18, -4]],
+  NaHCO3: [["Na", -18, 0], ["O", -6, 0], ["C", 5, 0], ["O", 5, -12], ["O", 15, 6], ["H", 21, 12]],
+  CH3COOH: [["C", -7, 0], ["C", 7, 0], ["H", -15, -6], ["H", -15, 6], ["H", -7, -10], ["O", 15, -8], ["O", 15, 8], ["H", 23, 10]],
+  CH3COONa: [["C", -7, 0], ["C", 7, 0], ["H", -15, -6], ["H", -15, 6], ["H", -7, -10], ["O", 15, -8], ["O", 15, 8], ["Na", 25, 10]],
+};
+const SPR = {};
+for (const k in SP) { let r = 0; for (const [e, x, y] of SP[k]) r = Math.max(r, Math.hypot(x, y) + RAD[e]); SPR[k] = r; }
+const RX = [
+  { id: "water", ca: "Formació d'aigua", es: "Formación de agua", R: [[2, "H2"], [1, "O2"]], P: [[2, "H2O"]] },
+  { id: "methane", ca: "Combustió del metà", es: "Combustión del metano", R: [[1, "CH4"], [2, "O2"]], P: [[1, "CO2"], [2, "H2O"]] },
+  { id: "ammonia", ca: "Síntesi de l'amoníac", es: "Síntesis del amoníaco", R: [[1, "N2"], [3, "H2"]], P: [[2, "NH3"]] },
+  { id: "neutral", ca: "Neutralització (àcid clorhídric + hidròxid de sodi)", es: "Neutralización (ácido clorhídrico + hidróxido de sodio)", R: [[1, "HCl"], [1, "NaOH"]], P: [[1, "NaCl"], [1, "H2O"]] },
+  { id: "iron", ca: "Oxidació del ferro", es: "Oxidación del hierro", R: [[4, "Fe"], [3, "O2"]], P: [[2, "Fe2O3"]] },
+  { id: "bicarb", ca: "Bicarbonat + vinagre (àcid acètic)", es: "Bicarbonato + vinagre (ácido acético)", R: [[1, "NaHCO3"], [1, "CH3COOH"]], P: [[1, "CH3COONa"], [1, "H2O"], [1, "CO2"]] },
+];
+// comprovació d'ajust en carregar (prova d'integritat)
+for (const r of RX) {
+  const side = (S) => { const c = {}; for (const [n, f] of S) { const p = parseFormula(f); for (const e in p) c[e] = (c[e] || 0) + n * p[e]; } return JSON.stringify(Object.keys(c).sort().map(e => [e, c[e]])); };
+  if (side(r.R) !== side(r.P)) console.error("Reacció no ajustada:", r.id);
+  for (const [, f] of [...r.R, ...r.P]) { const a = {}; for (const [e] of SP[f]) a[e] = (a[e] || 0) + 1; if (JSON.stringify(Object.keys(a).sort().map(e => [e, a[e]])) !== JSON.stringify(Object.keys(parseFormula(f)).sort().map(e => [e, parseFormula(f)[e]]))) console.error("Geometria incorrecta:", f); }
+}
+const eqHTML = (r, withSpecies = true) => {
+  const s = (S) => S.map(([n, f]) => (n > 1 ? `<span class="coef">${n}</span> ` : "") + fmt(f)).join(" + ");
+  return s(r.R) + " → " + s(r.P);
+};
+
+/* ================= SIMULADOR ================= */
+const box = document.getElementById("box"), bctx = box.getContext("2d");
+const chart = document.getElementById("chart"), cctx = chart.getContext("2d");
+const prof = document.getElementById("profile"), pctx = prof.getContext("2d");
+const SPCOL = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd"];
+let cur = RX[0], mols = [], running = false, T_K = 300, eaLevel = 1, nCol = 0, nEff = 0, tSim = 0, hist = [], lastHist = 0, amounts = {};
+const EA_F = [0.6, 1.2, 2.0];
+const SIG300 = 80; // px/s per component at 300 K
+const sigma = () => SIG300 * Math.sqrt(T_K / 300);
+function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function W() { return box.clientWidth; } function H() { return box.clientHeight; }
+function sizeCanvas(cv) { const d = window.devicePixelRatio || 1; const w = cv.clientWidth, h = cv.clientHeight || +cv.getAttribute("height"); cv.width = Math.round(w * d); cv.height = Math.round(h * d); cv.getContext("2d").setTransform(d, 0, 0, d, 0, 0); }
+function newMol(sp, x, y) { const s = sigma(); return { sp, x, y, vx: gauss() * s, vy: gauss() * s, a: Math.random() * 6.28, w: (Math.random() - .5) * 2 }; }
+function placeFree(sp) {
+  const r = SPR[sp], w = W(), h = H();
+  for (let k = 0; k < 200; k++) {
+    const x = r + Math.random() * (w - 2 * r), y = r + Math.random() * (h - 2 * r);
+    if (mols.every(m => Math.hypot(m.x - x, m.y - y) > SPR[m.sp] + r + 2)) return [x, y];
+  }
+  return [r + Math.random() * (w - 2 * r), r + Math.random() * (h - 2 * r)];
+}
+function buildAmounts() {
+  const c = document.getElementById("amounts"); c.innerHTML = "";
+  for (const [n, f] of cur.R) {
+    if (amounts[f] == null) amounts[f] = Math.min(24, n * 6);
+    const d = document.createElement("div");
+    d.innerHTML = `<label for="am-${f}">${t("molecules_of")} ${fmt(f)}: <span id="amv-${f}">${amounts[f]}</span></label><input type="range" id="am-${f}" min="0" max="30" value="${amounts[f]}">`;
+    c.appendChild(d);
+    d.querySelector("input").addEventListener("input", (e) => { amounts[f] = +e.target.value; document.getElementById("amv-" + f).textContent = amounts[f]; resetSim(); });
+  }
+}
+function resetSim() {
+  mols = []; nCol = 0; nEff = 0; tSim = 0; hist = []; lastHist = 0;
+  for (const [, f] of cur.R) for (let i = 0; i < (amounts[f] || 0); i++) { const [x, y] = placeFree(f); mols.push(newMol(f, x, y)); }
+  record(); updatePanels(); draw(); drawChart(); drawProfile();
+}
+function speciesList() { return [...cur.R.map(x => x[1]), ...cur.P.map(x => x[1])]; }
+function record() { const c = {}; for (const f of speciesList()) c[f] = 0; for (const m of mols) c[m.sp]++; hist.push({ t: tSim, c }); if (hist.length > 240) hist.shift(); }
+function tryReact(a, b) {
+  const need = {}; for (const [n, f] of cur.R) need[f] = n;
+  if (!(a.sp in need) || !(b.sp in need) || a.sp === b.sp) return false;
+  const dvx = a.vx - b.vx, dvy = a.vy - b.vy;
+  if (dvx * dvx + dvy * dvy < 4 * SIG300 * SIG300 * EA_F[eaLevel]) return false;
+  const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+  const chosen = new Set([a, b]); const take = { ...need }; take[a.sp]--; take[b.sp]--;
+  for (const f in take) {
+    if (take[f] <= 0) continue;
+    const cand = mols.filter(m => m.sp === f && !chosen.has(m)).sort((p, q) => Math.hypot(p.x - cx, p.y - cy) - Math.hypot(q.x - cx, q.y - cy));
+    if (cand.length < take[f]) return false;
+    for (let i = 0; i < take[f]; i++) chosen.add(cand[i]);
+  }
+  mols = mols.filter(m => !chosen.has(m));
+  const prods = []; for (const [n, f] of cur.P) for (let i = 0; i < n; i++) prods.push(f);
+  prods.forEach((f, i) => {
+    const ang = (i / prods.length) * Math.PI * 2, d = prods.length > 1 ? 16 : 0, r = SPR[f];
+    const x = Math.min(W() - r, Math.max(r, cx + Math.cos(ang) * d)), y = Math.min(H() - r, Math.max(r, cy + Math.sin(ang) * d));
+    const m = newMol(f, x, y); m.vx += Math.cos(ang) * 20; m.vy += Math.sin(ang) * 20; mols.push(m);
+  });
+  return true;
+}
+function step(dt) {
+  const w = W(), h = H();
+  for (const m of mols) {
+    m.x += m.vx * dt; m.y += m.vy * dt; m.a += m.w * dt; const r = SPR[m.sp];
+    if (m.x < r) { m.x = r; m.vx = Math.abs(m.vx); } if (m.x > w - r) { m.x = w - r; m.vx = -Math.abs(m.vx); }
+    if (m.y < r) { m.y = r; m.vy = Math.abs(m.vy); } if (m.y > h - r) { m.y = h - r; m.vy = -Math.abs(m.vy); }
+  }
+  for (let i = 0; i < mols.length; i++) for (let j = i + 1; j < mols.length; j++) {
+    const a = mols[i], b = mols[j]; if (!a || !b) continue;
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), rr = SPR[a.sp] + SPR[b.sp];
+    if (d >= rr || d === 0) continue;
+    const nx = dx / d, ny = dy / d, rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+    if (rel <= 0) continue; // ja s'allunyen
+    nCol++;
+    if (tryReact(a, b)) { nEff++; i = -1; break; }
+    a.vx -= rel * nx; a.vy -= rel * ny; b.vx += rel * nx; b.vy += rel * ny;
+  }
+  tSim += dt;
+  if (tSim - lastHist > 0.25) { lastHist = tSim; record(); }
+}
+function drawMol(ctx, m, scale = 1) {
+  ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.a);
+  for (const [e, x, y] of SP[m.sp]) {
+    ctx.beginPath(); ctx.arc(x * scale, y * scale, RAD[e] * scale, 0, 6.2832); ctx.fillStyle = COLOR[e]; ctx.fill();
+    ctx.lineWidth = 1; ctx.strokeStyle = "rgba(0,0,0,.45)"; ctx.stroke();
+  }
+  ctx.restore();
+}
+function draw() {
+  const w = W(), h = H(); bctx.clearRect(0, 0, w, h);
+  for (const m of mols) drawMol(bctx, m);
+}
+function countAtoms() {
+  const rs = new Set(cur.R.map(x => x[1])); const out = {};
+  for (const m of mols) for (const [e] of SP[m.sp]) { out[e] = out[e] || [0, 0]; out[e][rs.has(m.sp) ? 0 : 1]++; }
+  return out;
+}
+function updatePanels() {
+  const a = countAtoms();
+  let html = `<tr><th>${t("element")}</th><th>${t("in_reactants")}</th><th>${t("in_products")}</th><th>${t("total")}</th></tr>`;
+  for (const e of Object.keys(a).sort()) html += `<tr><td><span class="dot" style="background:${COLOR[e]}"></span> ${e}</td><td>${a[e][0]}</td><td>${a[e][1]}</td><td><b>${a[e][0] + a[e][1]}</b></td></tr>`;
+  document.getElementById("atoms").innerHTML = html;
+  const rs = new Set(cur.R.map(x => x[1])); let mr = 0, mp = 0;
+  for (const m of mols) { const v = molar(m.sp); if (rs.has(m.sp)) mr += v; else mp += v; }
+  document.getElementById("mass").innerHTML = `<tr><td>${t("m_react")}</td><td>${mr.toFixed(1)} u</td></tr><tr><td>${t("m_prod")}</td><td>${mp.toFixed(1)} u</td></tr><tr><th>${t("m_total")}</th><th>${(mr + mp).toFixed(1)} u</th></tr>`;
+  document.getElementById("ncol").textContent = nCol; document.getElementById("neff").textContent = nEff;
+  document.getElementById("tsim").textContent = tSim.toFixed(1);
+}
+function drawChart() {
+  sizeCanvas(chart); const w = chart.clientWidth, h = chart.clientHeight, ctx = cctx; ctx.clearRect(0, 0, w, h);
+  const css = getComputedStyle(document.documentElement); const grid = css.getPropertyValue("--grid"), txt = css.getPropertyValue("--muted");
+  const L = 34, B = 22, R = 8, Tp = 8, sl = speciesList();
+  let maxC = 1; for (const p of hist) for (const f of sl) maxC = Math.max(maxC, p.c[f] || 0);
+  const t0 = hist.length ? hist[0].t : 0, t1 = hist.length ? Math.max(hist[hist.length - 1].t, t0 + 1) : 1;
+  ctx.strokeStyle = grid; ctx.fillStyle = txt; ctx.font = "11px system-ui"; ctx.lineWidth = 1;
+  for (let k = 0; k <= 4; k++) { const y = Tp + (h - Tp - B) * k / 4; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(w - R, y); ctx.stroke(); ctx.fillText(Math.round(maxC * (1 - k / 4)), 4, y + 4); }
+  ctx.fillText("t (s)", w - 30, h - 5);
+  sl.forEach((f, i) => {
+    ctx.strokeStyle = SPCOL[i % SPCOL.length]; ctx.lineWidth = 2; ctx.beginPath();
+    hist.forEach((p, k) => { const x = L + (w - L - R) * (p.t - t0) / (t1 - t0), y = Tp + (h - Tp - B) * (1 - (p.c[f] || 0) / maxC); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.stroke();
+  });
+  document.getElementById("legend").innerHTML = sl.map((f, i) => `<span><span class="dot" style="background:${SPCOL[i % SPCOL.length]}"></span><span>${fmt(f)}</span></span>`).join("") +
+    " &nbsp; " + [...new Set(sl.flatMap(f => SP[f].map(x => x[0])))].map(e => `<span><span class="dot" style="background:${COLOR[e]}"></span>${e}</span>`).join("");
+  chart.setAttribute("aria-label", t("chart_title"));
+}
+function drawProfile() {
+  sizeCanvas(prof); const w = prof.clientWidth, h = prof.clientHeight, ctx = pctx; ctx.clearRect(0, 0, w, h);
+  const css = getComputedStyle(document.documentElement); const fg = css.getPropertyValue("--text"), acc = css.getPropertyValue("--accent"), mu = css.getPropertyValue("--muted");
+  const L = 40, yR = h * 0.55, yP = h * 0.78, peak = [h * 0.42, h * 0.28, h * 0.12][eaLevel];
+  ctx.strokeStyle = mu; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, 10); ctx.lineTo(L, h - 20); ctx.lineTo(w - 10, h - 20); ctx.stroke();
+  ctx.fillStyle = mu; ctx.font = "11px system-ui"; ctx.save(); ctx.translate(14, h / 2 + 20); ctx.rotate(-Math.PI / 2); ctx.fillText(t("energy"), 0, 0); ctx.restore();
+  ctx.fillText(t("progress") + " →", w - 150, h - 5);
+  const x0 = L + 10, x1 = L + (w - L) * 0.3, xm = L + (w - L) * 0.5, x2 = L + (w - L) * 0.7, x3 = w - 15;
+  ctx.strokeStyle = fg; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x0, yR); ctx.lineTo(x1, yR);
+  ctx.bezierCurveTo(xm - 30, yR, xm - 30, peak, xm, peak); ctx.bezierCurveTo(xm + 30, peak, xm + 30, yP, x2, yP); ctx.lineTo(x3, yP); ctx.stroke();
+  ctx.strokeStyle = acc; ctx.fillStyle = acc; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(x1 - 20, yR); ctx.lineTo(x1 - 20, peak); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(x1 - 20, peak); ctx.lineTo(x1 - 24, peak + 8); ctx.lineTo(x1 - 16, peak + 8); ctx.fill();
+  ctx.fillText("Ea", x1 - 42, (yR + peak) / 2 + 4);
+  ctx.fillStyle = fg; ctx.fillText(t("reactants"), x0, yR - 6); ctx.fillText(t("products"), x2 + 5, yP - 6);
+  prof.setAttribute("aria-label", t("profile_title"));
+}
+let lastT = 0;
+function loop(ts) {
+  if (!running) return;
+  const dt = Math.min(1 / 30, (ts - (lastT || ts)) / 1000); lastT = ts;
+  step(dt); draw(); updatePanels();
+  if (Math.floor(tSim * 4) !== Math.floor((tSim - dt) * 4)) drawChart();
+  requestAnimationFrame(loop);
+}
+function setRunning(v) { running = v; document.getElementById("play").textContent = v ? t("pause") : t("play"); if (v) { lastT = 0; requestAnimationFrame(loop); } }
+document.getElementById("play").addEventListener("click", () => setRunning(!running));
+document.getElementById("reset").addEventListener("click", () => { setRunning(false); resetSim(); });
+document.getElementById("rx").addEventListener("change", (e) => { setRunning(false); cur = RX[+e.target.value]; amounts = {}; buildAmounts(); document.getElementById("eq").innerHTML = eqHTML(cur); resetSim(); });
+document.getElementById("temp").addEventListener("input", (e) => { const nt = +e.target.value, f = Math.sqrt(nt / T_K); for (const m of mols) { m.vx *= f; m.vy *= f; } T_K = nt; document.getElementById("tempv").textContent = T_K; });
+document.getElementById("ea").addEventListener("input", (e) => { eaLevel = +e.target.value; document.getElementById("eav").textContent = t("ea_levels")[eaLevel]; drawProfile(); });
+
+/* ================= AJUSTA ================= */
+const BAL = [
+  [["H2", "O2"], ["H2O"], [2, 1, 2]], [["N2", "H2"], ["NH3"], [1, 3, 2]], [["Mg", "O2"], ["MgO"], [2, 1, 2]], [["H2", "Cl2"], ["HCl"], [1, 1, 2]],
+  [["CH4", "O2"], ["CO2", "H2O"], [1, 2, 1, 2]], [["Na", "H2O"], ["NaOH", "H2"], [2, 2, 2, 1]], [["Al", "O2"], ["Al2O3"], [4, 3, 2]], [["Zn", "HCl"], ["ZnCl2", "H2"], [1, 2, 1, 1]],
+  [["C3H8", "O2"], ["CO2", "H2O"], [1, 5, 3, 4]], [["Fe2O3", "CO"], ["Fe", "CO2"], [1, 3, 2, 3]], [["C2H6", "O2"], ["CO2", "H2O"], [2, 7, 4, 6]], [["Al", "HCl"], ["AlCl3", "H2"], [2, 6, 2, 3]],
+];
+const LEVEL_OF = (i) => (i < 4 ? 0 : i < 8 ? 1 : 2);
+function renderBalance(el, ex, prefix) {
+  const [R, P] = ex; const term = (f, i) => `<span class="term"><input type="number" min="1" max="20" value="1" id="${prefix}-c${i}" aria-label="${f}"> <span>${fmt(f)}</span></span>`;
+  el.innerHTML = R.map((f, i) => term(f, i)).join(" + ") + " <b>→</b> " + P.map((f, i) => term(f, i + R.length)).join(" + ");
+}
+function readCoefs(prefix, n) { const out = []; for (let i = 0; i < n; i++) { const v = parseInt(document.getElementById(`${prefix}-c${i}`).value, 10); out.push(Number.isFinite(v) && v > 0 ? v : 0); } return out; }
+function sideCount(S, co, off) { const c = {}; S.forEach((f, i) => { const p = parseFormula(f); for (const e in p) c[e] = (c[e] || 0) + co[i + off] * p[e]; }); return c; }
+function evalBalance(ex, co) {
+  const [R, P] = ex; const l = sideCount(R, co, 0), r = sideCount(P, co, R.length);
+  const els = [...new Set([...Object.keys(l), ...Object.keys(r)])].sort(); const bad = els.filter(e => (l[e] || 0) !== (r[e] || 0));
+  return { l, r, els, ok: bad.length === 0 && co.every(x => x > 0), bad, g: co.reduce((a, b) => gcd(a, b)) };
+}
+let balIdx = 0;
+function balTable(ex, prefix, tableId) {
+  const co = readCoefs(prefix, ex[0].length + ex[1].length), ev = evalBalance(ex, co);
+  let h = `<tr><th>${t("element")}</th><th>${t("left")}</th><th>${t("right")}</th></tr>`;
+  for (const e of ev.els) { const bad = ev.bad.includes(e); h += `<tr style="${bad ? "color:var(--err)" : ""}"><td>${e}</td><td>${ev.l[e] || 0}</td><td>${ev.r[e] || 0}</td></tr>`; }
+  if (tableId) document.getElementById(tableId).innerHTML = h; return ev;
+}
+function balLoad() {
+  const ex = BAL[balIdx]; renderBalance(document.getElementById("bal-eq"), ex, "b"); balTable(ex, "b", "bal-atoms");
+  document.getElementById("bal-eq").querySelectorAll("input").forEach(i => i.addEventListener("input", () => balTable(ex, "b", "bal-atoms")));
+  document.getElementById("bal-level").value = LEVEL_OF(balIdx);
+  const inLevel = BAL.map((_, i) => i).filter(i => LEVEL_OF(i) === LEVEL_OF(balIdx));
+  document.getElementById("bal-prog").textContent = `${t("exercise")} ${inLevel.indexOf(balIdx) + 1} ${t("of")} ${inLevel.length}`;
+  document.getElementById("bal-fb").innerHTML = "";
+}
+document.getElementById("bal-check").addEventListener("click", () => {
+  const ev = balTable(BAL[balIdx], "b", "bal-atoms"); const fb = document.getElementById("bal-fb");
+  fb.innerHTML = ev.ok ? (ev.g > 1 ? `<div class="fb info">${t("bal_simplify")}</div>` : `<div class="fb ok">${t("bal_ok")}</div>`) : `<div class="fb err">${t("bal_err")}</div>`;
+});
+document.getElementById("bal-next").addEventListener("click", () => { balIdx = (balIdx + 1) % BAL.length; balLoad(); });
+document.getElementById("bal-hint").addEventListener("click", () => { document.getElementById("bal-fb").innerHTML = `<div class="fb info">${t("bal_hint")}</div>`; });
+document.getElementById("bal-level").addEventListener("change", (e) => { balIdx = [0, 4, 8][+e.target.value]; balLoad(); });
+
+/* ================= CALCULA ================= */
+const CALC = [
+  { lv: 0, ans: 18, unit: "g/mol", ca: "Calcula la massa molar de l'aigua, H<sub>2</sub>O.", es: "Calcula la masa molar del agua, H<sub>2</sub>O.",
+    sca: "M(H<sub>2</sub>O) = 2 · 1 + 16 = 18 g/mol.", ses: "M(H<sub>2</sub>O) = 2 · 1 + 16 = 18 g/mol." },
+  { lv: 0, ans: 2, unit: "mol", ca: "Quants mols hi ha en 36 g d'aigua?", es: "¿Cuántos moles hay en 36 g de agua?",
+    sca: "n = m / M = 36 g / 18 g/mol = 2 mol.", ses: "n = m / M = 36 g / 18 g/mol = 2 mol." },
+  { lv: 1, ans: 36, unit: "g", ca: "Segons 2 H<sub>2</sub> + O<sub>2</sub> → 2 H<sub>2</sub>O, quina massa d'aigua s'obté a partir de 4 g d'hidrogen?", es: "Según 2 H<sub>2</sub> + O<sub>2</sub> → 2 H<sub>2</sub>O, ¿qué masa de agua se obtiene a partir de 4 g de hidrógeno?",
+    sca: "n(H<sub>2</sub>) = 4 / 2 = 2 mol → n(H<sub>2</sub>O) = 2 mol (relació 2:2) → m = 2 · 18 = 36 g.", ses: "n(H<sub>2</sub>) = 4 / 2 = 2 mol → n(H<sub>2</sub>O) = 2 mol (relación 2:2) → m = 2 · 18 = 36 g." },
+  { lv: 1, ans: 22, unit: "g", ca: "Segons CH<sub>4</sub> + 2 O<sub>2</sub> → CO<sub>2</sub> + 2 H<sub>2</sub>O, quina massa de CO<sub>2</sub> es forma en cremar 8 g de metà?", es: "Según CH<sub>4</sub> + 2 O<sub>2</sub> → CO<sub>2</sub> + 2 H<sub>2</sub>O, ¿qué masa de CO<sub>2</sub> se forma al quemar 8 g de metano?",
+    sca: "n(CH<sub>4</sub>) = 8 / 16 = 0,5 mol → n(CO<sub>2</sub>) = 0,5 mol → m = 0,5 · 44 = 22 g.", ses: "n(CH<sub>4</sub>) = 8 / 16 = 0,5 mol → n(CO<sub>2</sub>) = 0,5 mol → m = 0,5 · 44 = 22 g." },
+  { lv: 2, ans: 0.524, unit: "g", ca: "Al laboratori fem reaccionar 1,00 g de bicarbonat (NaHCO<sub>3</sub>) amb excés de vinagre. Quina massa de CO<sub>2</sub> s'allibera?", es: "En el laboratorio hacemos reaccionar 1,00 g de bicarbonato (NaHCO<sub>3</sub>) con exceso de vinagre. ¿Qué masa de CO<sub>2</sub> se libera?",
+    sca: "M(NaHCO<sub>3</sub>) = 84 g/mol → n = 1,00 / 84 = 0,0119 mol → n(CO<sub>2</sub>) = 0,0119 mol → m = 0,0119 · 44 ≈ 0,52 g.", ses: "M(NaHCO<sub>3</sub>) = 84 g/mol → n = 1,00 / 84 = 0,0119 mol → n(CO<sub>2</sub>) = 0,0119 mol → m = 0,0119 · 44 ≈ 0,52 g." },
+  { lv: 2, ans: 18, unit: "g", ca: "Es barregen 4 g d'hidrogen i 16 g d'oxigen (2 H<sub>2</sub> + O<sub>2</sub> → 2 H<sub>2</sub>O). Quina massa d'aigua es pot obtenir com a màxim?", es: "Se mezclan 4 g de hidrógeno y 16 g de oxígeno (2 H<sub>2</sub> + O<sub>2</sub> → 2 H<sub>2</sub>O). ¿Qué masa de agua se puede obtener como máximo?",
+    sca: "n(H<sub>2</sub>) = 2 mol, que necessiten 1 mol d'O<sub>2</sub>; però només hi ha 16 / 32 = 0,5 mol d'O<sub>2</sub>: l'oxigen és el reactiu limitant → n(H<sub>2</sub>O) = 1 mol → 18 g.", ses: "n(H<sub>2</sub>) = 2 mol, que necesitan 1 mol de O<sub>2</sub>; pero solo hay 16 / 32 = 0,5 mol de O<sub>2</sub>: el oxígeno es el reactivo limitante → n(H<sub>2</sub>O) = 1 mol → 18 g." },
+];
+let calcIdx = 0;
+function calcLoad() {
+  const q = CALC[calcIdx]; document.getElementById("calc-q").innerHTML = q[lang];
+  document.getElementById("calc-unit").textContent = q.unit; document.getElementById("calc-in").value = ""; document.getElementById("calc-in").setAttribute("aria-label", q.unit);
+  document.getElementById("calc-level").textContent = `${t("level")}: ${t("levels")[q.lv]}`; document.getElementById("calc-prog").textContent = `${t("exercise")} ${calcIdx + 1} ${t("of")} ${CALC.length}`;
+  document.getElementById("calc-fb").innerHTML = "";
+}
+function calcCheck() {
+  const q = CALC[calcIdx], raw = document.getElementById("calc-in").value.trim().replace(",", "."), v = parseFloat(raw), fb = document.getElementById("calc-fb");
+  if (!raw || !Number.isFinite(v)) { fb.innerHTML = `<div class="fb err">${t("calc_nan")}</div>`; return false; }
+  const ok = Math.abs(v - q.ans) <= Math.abs(q.ans) * 0.015;
+  fb.innerHTML = ok ? `<div class="fb ok">${t("calc_ok")} ${q["s" + lang]}</div>` : `<div class="fb err">${t("calc_err")}</div>`; return ok;
+}
+document.getElementById("calc-check").addEventListener("click", calcCheck);
+document.getElementById("calc-in").addEventListener("keydown", (e) => { if (e.key === "Enter") calcCheck(); });
+document.getElementById("calc-sol").addEventListener("click", () => { document.getElementById("calc-fb").innerHTML = `<div class="fb info">${CALC[calcIdx]["s" + lang]}</div>`; });
+document.getElementById("calc-next").addEventListener("click", () => { calcIdx = (calcIdx + 1) % CALC.length; calcLoad(); });
+
+/* ================= JOC ================= */
+let gTimer = null, gLeft = 60, gScore = 0, gEx = null, gBest = 0;
+try { gBest = +(localStorage.getItem("simreaccio-best") || 0); } catch (e) {}
+document.getElementById("g-best").textContent = gBest;
+function gNew() {
+  const pool = BAL.filter((_, i) => i < 8); let n; do { n = pool[Math.floor(Math.random() * pool.length)]; } while (n === gEx && pool.length > 1); gEx = n;
+  renderBalance(document.getElementById("g-eq"), gEx, "g"); const first = document.getElementById("g-c0"); if (first) first.focus();
+  document.getElementById("g-eq").querySelectorAll("input").forEach(i => i.addEventListener("keydown", (e) => { if (e.key === "Enter") gCheck(); }));
+}
+function gCheck() {
+  if (!gTimer) return; const ev = evalBalance(gEx, readCoefs("g", gEx[0].length + gEx[1].length)), fb = document.getElementById("g-fb");
+  if (ev.ok && ev.g === 1) { gScore++; document.getElementById("g-score").textContent = gScore; fb.innerHTML = `<div class="fb ok">${t("bal_ok")}</div>`; gNew(); }
+  else fb.innerHTML = `<div class="fb err">${ev.ok ? t("bal_simplify") : t("bal_err")}</div>`;
+}
+function gEnd() {
+  clearInterval(gTimer); gTimer = null; document.getElementById("g-check").disabled = true; document.getElementById("g-skip").disabled = true; document.getElementById("g-start").disabled = false;
+  if (gScore > gBest) { gBest = gScore; try { localStorage.setItem("simreaccio-best", gBest); } catch (e) {} document.getElementById("g-best").textContent = gBest; }
+  document.getElementById("g-fb").innerHTML = `<div class="fb info">${t("game_over")} ${gScore} ${t("game_pts")}</div>`; document.getElementById("g-eq").innerHTML = "";
+}
+document.getElementById("g-start").addEventListener("click", () => {
+  gScore = 0; gLeft = 60; document.getElementById("g-score").textContent = 0; document.getElementById("g-time").textContent = 60; document.getElementById("g-fb").innerHTML = "";
+  document.getElementById("g-check").disabled = false; document.getElementById("g-skip").disabled = false; document.getElementById("g-start").disabled = true; gNew();
+  gTimer = setInterval(() => { gLeft--; document.getElementById("g-time").textContent = gLeft; if (gLeft <= 0) gEnd(); }, 1000);
+});
+document.getElementById("g-check").addEventListener("click", gCheck);
+document.getElementById("g-skip").addEventListener("click", () => { if (gTimer) gNew(); });
+
+/* ================= QÜESTIONARI ================= */
+const QUIZ = [
+  { ca: ["Què passa amb els àtoms en una reacció química?", ["Es destrueixen", "Es reorganitzen", "Es transformen en àtoms d'altres elements", "Se'n creen de nous"]],
+    es: ["¿Qué ocurre con los átomos en una reacción química?", ["Se destruyen", "Se reorganizan", "Se transforman en átomos de otros elementos", "Se crean otros nuevos"]], a: 1 },
+  { ca: ["En un sistema tancat, la massa total durant una reacció…", ["augmenta", "disminueix", "es manté constant", "depèn de la temperatura"]],
+    es: ["En un sistema cerrado, la masa total durante una reacción…", ["aumenta", "disminuye", "se mantiene constante", "depende de la temperatura"]], a: 2 },
+  { ca: ["Per què augmenta la velocitat d'una reacció en escalfar?", ["Les partícules es fan més grans", "Hi ha més xocs i més xocs eficaços", "Disminueix el nombre de partícules", "Augmenta la massa"]],
+    es: ["¿Por qué aumenta la velocidad de una reacción al calentar?", ["Las partículas se hacen más grandes", "Hay más choques y más choques eficaces", "Disminuye el número de partículas", "Aumenta la masa"]], a: 1 },
+  { ca: ["Quina equació està ajustada?", ["CH₄ + O₂ → CO₂ + 2 H₂O", "CH₄ + 2 O₂ → CO₂ + 2 H₂O", "CH₄ + 2 O₂ → CO₂ + H₂O", "2 CH₄ + O₂ → CO₂ + 2 H₂O"]],
+    es: ["¿Qué ecuación está ajustada?", ["CH₄ + O₂ → CO₂ + 2 H₂O", "CH₄ + 2 O₂ → CO₂ + 2 H₂O", "CH₄ + 2 O₂ → CO₂ + H₂O", "2 CH₄ + O₂ → CO₂ + 2 H₂O"]], a: 1 },
+  { ca: ["Un comprimit triturat reacciona més de pressa que un de sencer perquè…", ["té més massa", "té més superfície de contacte", "està més calent", "té menys energia d'activació"]],
+    es: ["Un comprimido triturado reacciona más deprisa que uno entero porque…", ["tiene más masa", "tiene más superficie de contacto", "está más caliente", "tiene menos energía de activación"]], a: 1 },
+  { ca: ["Quina és la massa molar del CO₂?", ["28 g/mol", "32 g/mol", "44 g/mol", "60 g/mol"]],
+    es: ["¿Cuál es la masa molar del CO₂?", ["28 g/mol", "32 g/mol", "44 g/mol", "60 g/mol"]], a: 2 },
+  { ca: ["En la reacció entre un àcid i una base es forma…", ["un metall i oxigen", "una sal i aigua", "diòxid de carboni i aigua", "hidrogen"]],
+    es: ["En la reacción entre un ácido y una base se forma…", ["un metal y oxígeno", "una sal y agua", "dióxido de carbono y agua", "hidrógeno"]], a: 1 },
+  { ca: ["En un vas obert amb bicarbonat i vinagre, la balança marca menys massa al final perquè…", ["es destrueix matèria", "s'escapa el CO₂ a l'aire", "l'aigua s'evapora instantàniament", "el vinagre pesa menys en calent"]],
+    es: ["En un vaso abierto con bicarbonato y vinagre, la balanza marca menos masa al final porque…", ["se destruye materia", "se escapa el CO₂ al aire", "el agua se evapora al instante", "el vinagre pesa menos en caliente"]], a: 1 },
+];
+let qi = 0, qOk = 0, qDone = false;
+function qLoad() {
+  const fb = document.getElementById("q-fb"); fb.innerHTML = ""; const opts = document.getElementById("q-opts"); opts.innerHTML = "";
+  if (qi >= QUIZ.length) {
+    document.getElementById("q-prog").textContent = ""; document.getElementById("q-text").textContent = `${t("quiz_end")} ${qOk} / ${QUIZ.length}`;
+    document.getElementById("q-next").textContent = t("restart"); return;
+  }
+  document.getElementById("q-next").textContent = t("next"); qDone = false;
+  const [q, os] = QUIZ[qi][lang]; document.getElementById("q-prog").textContent = `${t("question")} ${qi + 1} ${t("of")} ${QUIZ.length}`; document.getElementById("q-text").textContent = q;
+  os.forEach((o, i) => { const b = document.createElement("button"); b.className = "opt"; b.textContent = o; b.addEventListener("click", () => {
+    if (qDone) return; qDone = true; const ok = i === QUIZ[qi].a; if (ok) qOk++;
+    opts.children[QUIZ[qi].a].classList.add("right"); if (!ok) b.classList.add("wrong");
+    fb.innerHTML = `<div class="fb ${ok ? "ok" : "err"}">${ok ? t("q_right") : t("q_wrong")}</div>`;
+  }); opts.appendChild(b); });
+}
+document.getElementById("q-next").addEventListener("click", () => { if (qi >= QUIZ.length) { qi = 0; qOk = 0; } else qi++; qLoad(); });
+
+/* ================= GLOSSARI ================= */
+const GLOS = [
+  ["Reacción química", "Reacció química", "Proceso en el que unas sustancias se transforman en otras por reorganización de sus átomos.", "Procés en què unes substàncies es transformen en unes altres per reorganització dels seus àtoms."],
+  ["Reactivo", "Reactiu", "Sustancia de partida de una reacción.", "Substància de partida d'una reacció."],
+  ["Producto", "Producte", "Sustancia que se forma en una reacción.", "Substància que es forma en una reacció."],
+  ["Ecuación química", "Equació química", "Representación simbólica de una reacción.", "Representació simbòlica d'una reacció."],
+  ["Ajustar una ecuación", "Ajustar (igualar) una equació", "Escribir los coeficientes para que haya los mismos átomos de cada elemento a ambos lados.", "Escriure els coeficients perquè hi hagi els mateixos àtoms de cada element als dos costats."],
+  ["Conservación de la masa", "Conservació de la massa", "En un sistema cerrado, la masa total no cambia durante la reacción.", "En un sistema tancat, la massa total no canvia durant la reacció."],
+  ["Masa molar", "Massa molar", "Masa de un mol de una sustancia, en g/mol.", "Massa d'un mol d'una substància, en g/mol."],
+  ["Reactivo limitante", "Reactiu limitant", "Reactivo que se agota primero y determina la cantidad de producto.", "Reactiu que s'esgota primer i determina la quantitat de producte."],
+  ["Velocidad de reacción", "Velocitat de reacció", "Rapidez con que se consumen los reactivos o se forman los productos.", "Rapidesa amb què es consumeixen els reactius o es formen els productes."],
+  ["Teoría de colisiones", "Teoria de col·lisions", "Modelo según el cual las partículas deben chocar para reaccionar.", "Model segons el qual les partícules han de xocar per reaccionar."],
+  ["Choque eficaz", "Xoc eficaç", "Choque con la energía y la orientación adecuadas para producir la reacción.", "Xoc amb l'energia i l'orientació adequades per produir la reacció."],
+  ["Energía de activación", "Energia d'activació", "Energía mínima necesaria para que un choque sea eficaz.", "Energia mínima necessària perquè un xoc sigui eficaç."],
+  ["Combustión", "Combustió", "Reacción de una sustancia con el oxígeno que desprende energía.", "Reacció d'una substància amb l'oxigen que desprèn energia."],
+  ["Neutralización", "Neutralització", "Reacción entre un ácido y una base que forma una sal y agua.", "Reacció entre un àcid i una base que forma una sal i aigua."],
+];
+function glosLoad() {
+  let h = `<tr><th>${t("g_ca")}</th><th>${t("g_es")}</th><th>${t("g_def")}</th></tr>`;
+  for (const [es, ca, des, dca] of GLOS) h += `<tr><td>${ca}</td><td>${es}</td><td style="text-align:left">${lang === "ca" ? dca : des}</td></tr>`;
+  document.getElementById("glos-t").innerHTML = h;
+}
+
+/* ================= IDIOMA I PESTANYES ================= */
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el => { const v = t(el.dataset.i18n); if (typeof v === "string") el.textContent = v; });
+  document.getElementById("btn-ca").setAttribute("aria-pressed", lang === "ca"); document.getElementById("btn-es").setAttribute("aria-pressed", lang === "es");
+  const sel = document.getElementById("rx"), v = sel.value || 0; sel.innerHTML = RX.map((r, i) => `<option value="${i}">${r[lang]}</option>`).join(""); sel.value = v;
+  document.getElementById("bal-level").innerHTML = t("levels").map((l, i) => `<option value="${i}">${l}</option>`).join(""); document.getElementById("bal-level").value = LEVEL_OF(balIdx);
+  document.getElementById("eav").textContent = t("ea_levels")[eaLevel]; document.getElementById("tempv").textContent = T_K;
+  document.getElementById("play").textContent = running ? t("pause") : t("play"); box.setAttribute("aria-label", t("box_label"));
+  buildAmounts(); updatePanels(); drawChart(); drawProfile();
+  const balVals = readCoefsSafe("b", BAL[balIdx]); balLoad(); balVals.forEach((v, i) => { const el = document.getElementById("b-c" + i); if (el) el.value = v; }); balTable(BAL[balIdx], "b", "bal-atoms");
+  const cin = document.getElementById("calc-in").value; calcLoad(); document.getElementById("calc-in").value = cin;
+  const wasDone = qDone; qLoad(); if (wasDone && qi < QUIZ.length) { qDone = true; document.getElementById("q-opts").children[QUIZ[qi].a].classList.add("right"); }
+  glosLoad(); document.title = "SimReacció · " + t("subtitle");
+}
+function readCoefsSafe(p, ex) { const o = []; for (let i = 0; i < ex[0].length + ex[1].length; i++) { const el = document.getElementById(`${p}-c${i}`); o.push(el ? el.value : 1); } return o; }
+function setLang(l) { lang = l; try { localStorage.setItem("simreaccio-lang", l); } catch (e) {} applyLang(); }
+document.getElementById("btn-ca").addEventListener("click", () => setLang("ca"));
+document.getElementById("btn-es").addEventListener("click", () => setLang("es"));
+document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#tabs button").forEach(x => x.setAttribute("aria-selected", x === b));
+  document.querySelectorAll("main > section").forEach(s => s.hidden = s.id !== b.dataset.tab);
+  if (b.dataset.tab === "sim") { sizeCanvas(box); lastW = W(); lastH = H(); draw(); drawChart(); drawProfile(); } else if (running) setRunning(false);
+}));
+let lastW = 0, lastH = 0;
+window.addEventListener("resize", () => {
+  if (document.getElementById("sim").hidden) return;
+  sizeCanvas(box); const w = W(), h = H(); if (w < 50 || h < 50) return;
+  const fx = lastW ? w / lastW : 1, fy = lastH ? h / lastH : 1; lastW = w; lastH = h;
+  for (const m of mols) { const r = SPR[m.sp]; m.x = Math.min(Math.max(m.x * fx, r), w - r); m.y = Math.min(Math.max(m.y * fy, r), h - r); }
+  draw(); drawChart(); drawProfile();
+});
+
+/* ================= INICI ================= */
+sizeCanvas(box); lastW = W(); lastH = H();
+document.getElementById("eq").innerHTML = eqHTML(cur);
+applyLang();
+resetSim();
+</script>
+</body>
+</html>
