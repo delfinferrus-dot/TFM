@@ -1,6 +1,6 @@
 # Prompt para generar el simulador SimReacció
 
-Este es el prompt completo con el que se ha generado el simulador de referencia (`index.html`). Lo redactó el docente siguiendo la especificación del Anexo II del TFM; el contenido científico es del docente y la herramienta de IA solo generó el código.
+Este es el prompt completo con el que se ha generado el simulador de referencia (`SimReacció Reacciones químicas · Física y Química 4.º de ESO.html`). Lo redactó el docente siguiendo la especificación del Anexo XIV del TFM; el contenido científico es del docente y la herramienta de IA solo generó el código.
 
 ---
 
@@ -85,7 +85,7 @@ Entrega solo el código completo del archivo `index.html`.
 
 ## Prompts de iteración
 
-Después de cada versión, el docente probó la página con el banco de pruebas (Anexo III) y, si encuentra un error, lo corrige con una petición concreta. Algunos ejemplos reales del desarrollo del simulador de referencia:
+Después de cada versión, el docente probó la página con la lista de validación del simulador (Anexo VII del TFM) y, si encuentra un error, lo corrige con una petición concreta. Algunos ejemplos reales del desarrollo del simulador de referencia:
 
 - «Con los valores por defecto, en 10 segundos casi no hay choques eficaces y la reacción apenas avanza. Aumenta la velocidad de las partículas y reduce el umbral de energía para que, a 300 K y con energía de activación media, la reacción avance de forma visible en unos 10-20 segundos, manteniendo el efecto de la temperatura y de la energía de activación.»
 - «Al cambiar el tamaño de la ventana, todas las partículas se amontonan contra la pared izquierda. Al redimensionar, escala sus posiciones en proporción al nuevo tamaño de la caja.»
